@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SNTI｜深海迷航·航海船长天性检定 · V1.0</title>
+  <link rel="icon" href="./assets/blzx/favicon.ico" type="image/x-icon" />
+  <!--
+    宝塔部署：将本 SNTI-test 文件夹设为站点根目录，或子目录访问 /SNTI-test/index.html
+    可选素材：./assets/blzx/favicon.ico、logo.png、sub-logo.png、hero-bg.jpg（缺失则使用默认渐变）
+    人格插画：./assets/captains/c01_abyss.png … c12_navigator.png（或 .webp）
+  -->
+  <style>
+    :root {
+      --bg-deep: #061018;
+      --bg-mid: #0a1e2a;
+      --panel: rgba(12, 32, 48, 0.92);
+      --panel-edge: rgba(56, 189, 248, 0.22);
+      --text: #e8f4fc;
+      --muted: #8ba4b8;
+      --accent: #38bdf8;
+      --accent-dim: #0ea5e9;
+      --glow: rgba(56, 189, 248, 0.35);
+      --sand: #c4e8f5;
+      --radius: 20px;
+      --shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: var(--bg-deep);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .bg-layer {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background:
+        radial-gradient(ellipse 120% 80% at 50% -20%, rgba(14, 165, 233, 0.18), transparent 55%),
+        radial-gradient(ellipse 80% 50% at 100% 100%, rgba(6, 78, 59, 0.25), transparent 45%),
+        linear-gradient(180deg, #071520 0%, #061018 40%, #030a10 100%);
+      pointer-events: none;
+    }
+
+    body.has-hero-bg .bg-layer {
+      background:
+        linear-gradient(180deg, rgba(6, 16, 24, 0.82) 0%, rgba(6, 16, 24, 0.92) 100%),
+        var(--hero-bg) center/cover no-repeat fixed;
+    }
+
+    .shell {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 20px 16px 48px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--panel-edge);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+    }
+
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--accent);
+      border: 1px solid var(--panel-edge);
+      border-radius: 999px;
+      padding: 8px 14px;
+      margin-bottom: 14px;
+      letter-spacing: 0.06em;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(24px, 6vw, 34px);
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+    }
+
+    .slogan {
+      margin-top: 16px;
+      font-size: 15px;
+      line-height: 1.75;
+      color: var(--sand);
+      opacity: 0.95;
+    }
+
+    .meta-line {
+      margin-top: 12px;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    .author-credit .page-version {
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      opacity: 0.95;
+    }
+
+    .intro-actions {
+      margin-top: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .link-tiles {
+      display: grid;
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    .link-tile {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      text-decoration: none;
+      color: inherit;
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      border-radius: 14px;
+      padding: 14px 16px;
+      background: rgba(0, 28, 45, 0.5);
+      transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+    }
+
+    .link-tile:hover {
+      border-color: rgba(56, 189, 248, 0.5);
+      background: rgba(0, 44, 68, 0.55);
+      transform: translateY(-1px);
+    }
+
+    .link-tile:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .link-tile-body {
+      min-width: 0;
+    }
+
+    .link-tile-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.35;
+      margin-bottom: 4px;
+    }
+
+    .link-tile-sub {
+      font-size: 12px;
+      line-height: 1.55;
+      color: var(--muted);
+      word-break: break-all;
+    }
+
+    .link-tile-go {
+      flex-shrink: 0;
+      font-size: 18px;
+      color: var(--accent);
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    button {
+      border: 0;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+      font: inherit;
+    }
+    button:hover:not(:disabled) { transform: translateY(-1px); }
+    button:disabled { cursor: not-allowed; opacity: 0.45; transform: none; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent-dim), #0369a1);
+      color: #fff;
+      padding: 16px 22px;
+      border-radius: 14px;
+      font-weight: 700;
+      font-size: 16px;
+      box-shadow: 0 12px 32px var(--glow);
+    }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--accent);
+      padding: 14px 20px;
+      border-radius: 14px;
+      border: 1px solid var(--panel-edge);
+      font-weight: 600;
+    }
+
+    .intro-pad { padding: 28px 22px; }
+
+    .logo-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px 14px;
+      flex-wrap: nowrap;
+      margin-bottom: 16px;
+      max-width: 100%;
+    }
+
+    .logo-cross {
+      flex: 0 0 auto;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: rgba(139, 164, 184, 0.95);
+      line-height: 1;
+      user-select: none;
+      padding: 0 2px;
+    }
+
+    .logo-slot {
+      flex: 1 1 120px;
+      min-width: 0;
+      max-width: min(46%, 200px);
+      max-height: 96px;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      display: none;
+    }
+
+    /* 仅缩小碧蓝之星主 logo；sub-logo 仍用上面 .logo-slot 尺寸 */
+    .logo-slot.logo-slot--blzx {
+      flex: 0 1 auto;
+      max-width: min(34%, 108px);
+      max-height: 44px;
+    }
+
+    .logo-slot.visible { display: block; }
+
+    .quiz-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .progress-wrap {
+      flex: 1;
+      min-width: 160px;
+    }
+
+    .progress-bar {
+      height: 8px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-bar > span {
+      display: block;
+      height: 100%;
+      width: 0;
+      background: linear-gradient(90deg, #0ea5e9, #38bdf8);
+      border-radius: inherit;
+      transition: width 0.25s ease;
+    }
+
+    .progress-text {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    .section-tag {
+      font-size: 11px;
+      color: var(--accent);
+      opacity: 0.9;
+    }
+
+    .q-title {
+      font-size: 17px;
+      line-height: 1.65;
+      margin: 8px 0 18px;
+    }
+
+    .options {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .opt {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      background: rgba(0, 20, 35, 0.4);
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .opt:hover {
+      border-color: rgba(56, 189, 248, 0.45);
+      background: rgba(0, 40, 60, 0.35);
+    }
+
+    .opt.selected {
+      border-color: var(--accent);
+      background: rgba(14, 165, 233, 0.12);
+    }
+
+    .opt input {
+      margin-top: 4px;
+      accent-color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .opt-code {
+      font-weight: 800;
+      color: var(--accent);
+      min-width: 22px;
+    }
+
+    .quiz-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-top: 22px;
+      flex-wrap: wrap;
+    }
+
+    .result-hero {
+      display: grid;
+      gap: 18px;
+    }
+
+    @media (min-width: 560px) {
+      .result-hero { grid-template-columns: 1fr 1.1fr; align-items: start; }
+    }
+
+    .poster-box {
+      border: 1px solid var(--panel-edge);
+      border-radius: 18px;
+      padding: 10px;
+      background: rgba(0, 24, 40, 0.5);
+      min-height: 0;
+      position: relative;
+      align-self: start;
+    }
+
+    .poster-box.no-image .poster-img-wrap { display: none; }
+
+    .poster-img-wrap {
+      border-radius: 12px;
+      overflow: hidden;
+      background: rgba(0, 0, 0, 0.25);
+      max-height: 220px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .poster-img {
+      width: 100%;
+      display: block;
+      vertical-align: middle;
+      object-fit: contain;
+      max-height: 220px;
+      height: auto;
+    }
+
+    .type-kicker {
+      font-size: 12px;
+      color: var(--accent);
+      letter-spacing: 0.08em;
+      margin-bottom: 8px;
+    }
+
+    .type-name {
+      font-size: clamp(22px, 5vw, 28px);
+      line-height: 1.2;
+      font-weight: 800;
+    }
+
+    .type-tags {
+      margin-top: 10px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .type-quote {
+      margin-top: 16px;
+      padding: 14px 16px;
+      border-left: 3px solid var(--accent);
+      background: rgba(14, 165, 233, 0.08);
+      border-radius: 0 12px 12px 0;
+      font-size: 15px;
+      line-height: 1.65;
+      color: var(--sand);
+      font-style: italic;
+    }
+
+    .type-desc {
+      margin-top: 14px;
+      font-size: 14px;
+      line-height: 1.85;
+      color: var(--text);
+      opacity: 0.92;
+    }
+
+    .dim-block h3 {
+      margin: 0 0 12px;
+      font-size: 15px;
+      color: var(--accent);
+    }
+
+    .dim-rows { display: grid; gap: 14px; }
+
+    .dim-card {
+      border: 1px solid rgba(56, 189, 248, 0.15);
+      border-radius: 14px;
+      padding: 12px 14px;
+      background: rgba(0, 24, 40, 0.35);
+    }
+
+    .dim-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+      margin-bottom: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .dim-card .dim-score {
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    .dim-card .bar {
+      height: 10px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+
+    .dim-card .bar > span {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #0369a1, #38bdf8);
+      transition: width 0.35s ease;
+    }
+
+    .dim-card .dim-intro {
+      margin: 0;
+      font-size: 12px;
+      line-height: 1.65;
+      color: var(--muted);
+    }
+
+    .result-actions {
+      margin-top: 22px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .footer-note {
+      margin-top: 20px;
+      font-size: 11px;
+      line-height: 1.7;
+      color: var(--muted);
+      text-align: center;
+      max-width: 520px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .author-credit {
+      margin-top: 10px;
+      margin-bottom: 0;
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--muted);
+      text-align: center;
+      opacity: 0.9;
+    }
+
+    .author-credit a {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .author-credit a:hover {
+      text-decoration: underline;
+    }
+
+    .author-credit a:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+      border-radius: 4px;
+    }
+
+    .author-credit .author-sep {
+      opacity: 0.75;
+      padding: 0 2px;
+    }
+
+    .copy-toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: rgba(15, 40, 60, 0.95);
+      border: 1px solid var(--panel-edge);
+      color: var(--text);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.25s ease, opacity 0.25s ease;
+      z-index: 50;
+    }
+
+    .copy-toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-layer" aria-hidden="true"></div>
+  <div class="shell">
+    <section id="screen-intro" class="screen active">
+      <div class="card intro-pad">
+        <div class="logo-row" aria-label="碧蓝之星与 SNTI 联动企划">
+          <img id="blzxLogo" class="logo-slot logo-slot--blzx" alt="碧蓝之星" width="108" height="44" />
+          <span class="logo-cross" aria-hidden="true">×</span>
+          <img id="blzxSubLogo" class="logo-slot" alt="SNTI" width="200" height="80" />
+        </div>
+        <div class="eyebrow">碧蓝之星社群 · 独家企划</div>
+        <h1>SNTI｜深海迷航 · 航海船长天性检定</h1>
+        <p class="slogan">不靠运气不靠肝，一眼测出你是哪一种阿尔特拉常驻船长。</p>
+        <p class="meta-line">24 道情景题 · 单题三选一 · 约 2 分钟<br />Subnautica Nautical Captain Test Inventory</p>
+        <div class="intro-actions">
+          <button type="button" class="btn-primary" id="btnStart">开始测试</button>
+        </div>
+        <div class="link-tiles">
+          <a class="link-tile" href="https://qm.qq.com/q/igOMVa9BJK" target="_blank" rel="noopener noreferrer">
+            <div class="link-tile-body">
+              <div class="link-tile-title">深海迷航2：异星水域 · 官方入驻交流群 · 欢迎登船！</div>
+              <div class="link-tile-sub">QQ 群号：455526323 · 点击打开加群链接</div>
+            </div>
+            <span class="link-tile-go" aria-hidden="true">→</span>
+          </a>
+          <a class="link-tile" href="https://www.blzxteam.com/" target="_blank" rel="noopener noreferrer">
+            <div class="link-tile-body">
+              <div class="link-tile-title">碧蓝之星社区</div>
+              <div class="link-tile-sub">深海迷航中文社区 · 攻略、MOD、交流 · https://www.blzxteam.com/</div>
+            </div>
+            <span class="link-tile-go" aria-hidden="true">→</span>
+          </a>
+        </div>
+      </div>
+      <p class="footer-note">本测试仅供社群娱乐互动，不构成任何专业测评结论。题目与结果说明权归社群运营方。</p>
+      <p class="author-credit">作者 <a href="https://space.bilibili.com/93828112" target="_blank" rel="noopener noreferrer">@Dee</a><span class="author-sep"> · </span>协作：<a href="https://leidun.pp.ua" target="_blank" rel="noopener noreferrer">@雷顿</a><span class="author-sep"> · </span><span class="page-version">V1.0</span></p>
+    </section>
+
+    <section id="screen-quiz" class="screen">
+      <div class="card intro-pad">
+        <div class="quiz-head">
+          <div class="progress-wrap">
+            <div class="progress-bar"><span id="quizProgress"></span></div>
+            <div class="progress-text"><span id="quizProgressText">0 / 24</span></div>
+          </div>
+        </div>
+        <div class="section-tag" id="quizSection"></div>
+        <h2 class="q-title" id="quizQuestion"></h2>
+        <div class="options" id="quizOptions"></div>
+        <div class="quiz-nav">
+          <button type="button" class="btn-secondary" id="btnPrev">上一题</button>
+          <button type="button" class="btn-primary" id="btnNext">下一题</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="screen-result" class="screen">
+      <div class="card intro-pad">
+        <div class="result-hero">
+          <div class="poster-box no-image" id="posterBox">
+            <div class="poster-img-wrap">
+              <img class="poster-img" id="posterImage" alt="" width="400" height="400" />
+            </div>
+          </div>
+          <div>
+            <div class="type-kicker" id="resultKicker">你的船长人格</div>
+            <div class="type-name" id="resultTitle"></div>
+            <div class="type-tags" id="resultTags"></div>
+            <p class="type-quote" id="resultQuote"></p>
+            <p class="type-desc" id="resultDesc"></p>
+          </div>
+        </div>
+        <div class="card intro-pad dim-block" style="margin-top: 18px; border: 1px solid var(--panel-edge);">
+          <h3>四维得分与含义（满分各 24，合计 24 题）</h3>
+          <p class="dim-block-lead" style="margin:0 0 14px;font-size:13px;line-height:1.65;color:var(--muted);">下列分数由你的选项累计；字母为后台计分维度简称，便于群内对答案。</p>
+          <div class="dim-rows" id="dimRows"></div>
+        </div>
+        <div class="result-actions">
+          <button type="button" class="btn-secondary" id="btnCopy">复制结果摘要</button>
+          <button type="button" class="btn-secondary" id="btnHome">返回首页</button>
+          <button type="button" class="btn-primary" id="btnAgain">再测一次</button>
+        </div>
+        <div class="link-tiles">
+          <a class="link-tile" href="https://qm.qq.com/q/igOMVa9BJK" target="_blank" rel="noopener noreferrer">
+            <div class="link-tile-body">
+              <div class="link-tile-title">深海迷航2：异星水域 · 官方入驻交流群 · 欢迎登船！</div>
+              <div class="link-tile-sub">QQ 群号：455526323 · 点击打开加群链接</div>
+            </div>
+            <span class="link-tile-go" aria-hidden="true">→</span>
+          </a>
+          <a class="link-tile" href="https://www.blzxteam.com/" target="_blank" rel="noopener noreferrer">
+            <div class="link-tile-body">
+              <div class="link-tile-title">碧蓝之星社区</div>
+              <div class="link-tile-sub">深海迷航中文论坛 · 攻略、MOD、交流<br />https://www.blzxteam.com/</div>
+            </div>
+            <span class="link-tile-go" aria-hidden="true">→</span>
+          </a>
+        </div>
+      </div>
+      <p class="footer-note">测完欢迎截图发群，对答案、组队开荒、匹配航海搭子。</p>
+      <p class="author-credit">作者 <a href="https://space.bilibili.com/93828112" target="_blank" rel="noopener noreferrer">@Dee</a><span class="author-sep"> · </span>协作：<a href="https://leidun.pp.ua" target="_blank" rel="noopener noreferrer">@雷顿</a><span class="author-sep"> · </span><span class="page-version">V1.0</span></p>
+    </section>
+  </div>
+  <div class="copy-toast" id="copyToast" role="status">已复制到剪贴板</div>
+
+  <script src="./snti-data.js"></script>
+  <script src="./snti-app.js"></script>
+</body>
+</html>
